@@ -1,0 +1,44 @@
+version: "3.9"
+
+services:
+
+  # ── PostgreSQL Database ──────────────────────
+  db:
+    image: postgres:16-alpine
+    container_name: edutask_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB:       edutask_db
+      POSTGRES_USER:     postgres
+      POSTGRES_PASSWORD: Masonmount6
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d edutask_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ── Flask API ────────────────────────────────
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: edutask_api
+    restart: unless-stopped
+    ports:
+      - "5000:5000"
+    environment:
+      DATABASE_URL: postgresql+psycopg://postgres:Masonmount6@db:5432/edutask_db
+      FLASK_ENV:    production
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - .:/app
+
+volumes:
+  postgres_data:
